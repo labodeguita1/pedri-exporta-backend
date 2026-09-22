@@ -1,47 +1,36 @@
 /**
- * db/database.js — Motor de datos con Supabase + fallback JSON
- * Si SUPABASE_URL y SUPABASE_KEY están configurados, persiste en la nube.
- * Si no, usa archivos JSON locales.
+ * db/database.js — Motor de datos con archivos JSON en el Volumen de Railway
+ * DATA_DIR vive en el volumen persistente (storage/data), así que sobrevive
+ * a cada redeploy. SEED_DIR trae los datos de fábrica (bundled en el repo)
+ * la primera vez que el volumen está vacío.
  */
 
 const fs   = require('fs');
 const path = require('path');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const SEED_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = path.join(__dirname, '..', 'storage', 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 /* ── Cache en memoria ── */
 const cache = {};
 
-/* ── Cliente Supabase (lazy) ── */
-let supabase = null;
-function getSB() {
-  if (supabase) return supabase;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = require('@supabase/supabase-js');
-  supabase = createClient(url, key);
-  return supabase;
-}
+const COLLECTIONS = ['categories', 'products', 'variants', 'settings', 'admins', 'orders', 'users', 'zones', 'reset_tokens'];
 
-/* ── Cargar datos desde Supabase al arrancar ── */
-async function initDB() {
-  const sb = getSB();
-  if (!sb) {
-    console.log('📁 Almacenamiento: archivos JSON locales');
-    return;
+/* ── Si el volumen está vacío (primer arranque), copiar los datos de fábrica ── */
+function initDB() {
+  let seeded = 0;
+  for (const name of COLLECTIONS) {
+    const target = path.join(DATA_DIR, `${name}.json`);
+    if (fs.existsSync(target)) continue;
+    const source = path.join(SEED_DIR, `${name}.json`);
+    if (!fs.existsSync(source)) continue;
+    fs.copyFileSync(source, target);
+    seeded++;
   }
-  try {
-    const { data, error } = await sb.from('store').select('id, data');
-    if (error) throw error;
-    for (const row of (data || [])) {
-      cache[row.id] = row.data;
-    }
-    console.log(`☁️  Supabase: ${(data||[]).length} colecciones cargadas`);
-  } catch (e) {
-    console.warn('⚠️  Supabase no disponible, usando JSON:', e.message);
-  }
+  console.log(seeded
+    ? `📁 Almacenamiento: volumen persistente (${seeded} colecciones inicializadas de fábrica)`
+    : '📁 Almacenamiento: volumen persistente');
 }
 
 /* ── Helpers de lectura/escritura ── */
@@ -55,19 +44,8 @@ function readFile(name) {
 
 function writeFile(name, data) {
   cache[name] = data;
-  // Guardar JSON local (desarrollo)
-  try {
-    const file = path.join(DATA_DIR, `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
-  } catch {}
-  // Persistir en Supabase (producción) — fire and forget
-  const sb = getSB();
-  if (sb) {
-    sb.from('store')
-      .upsert({ id: name, data, updated_at: new Date().toISOString() })
-      .then(({ error }) => { if (error) console.warn('Supabase write error:', name, error.message); })
-      .catch(e => console.warn('Supabase write error:', name, e.message));
-  }
+  const file = path.join(DATA_DIR, `${name}.json`);
+  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
 }
 
 /* ── Auto-increment ID ── */

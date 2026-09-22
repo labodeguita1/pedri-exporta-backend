@@ -1,50 +1,50 @@
 [
   {
     "id": 1,
-    "slug": "motos",
     "name": "Motos",
+    "slug": "motos",
     "sort_order": 1
   },
   {
     "id": 2,
-    "slug": "triciclos",
     "name": "Triciclos",
+    "slug": "triciclos",
     "sort_order": 2
   },
   {
     "id": 3,
-    "slug": "bicimotos",
     "name": "Bicimotos",
+    "slug": "bicimotos",
     "sort_order": 3
   },
   {
     "id": 4,
-    "slug": "energia_solar",
     "name": "Energía Solar",
+    "slug": "energia_solar",
     "sort_order": 4
   },
   {
     "id": 5,
-    "slug": "baterias",
     "name": "Baterías",
+    "slug": "baterias",
     "sort_order": 5
   },
   {
     "id": 6,
-    "slug": "al_por_mayor",
     "name": "Al por Mayor",
+    "slug": "al_por_mayor",
     "sort_order": 6
   },
   {
     "id": 7,
-    "slug": "autos_camiones",
     "name": "Autos y Camiones",
+    "slug": "autos_camiones",
     "sort_order": 7
   },
   {
     "id": 8,
-    "slug": "otros",
     "name": "Otros",
+    "slug": "otros",
     "sort_order": 8
   }
 ]

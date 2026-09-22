@@ -11,8 +11,8 @@ const errorHandler = require('./middleware/errorHandler');
 const app  = express();
 const PORT = process.env.PORT || 3001;
 
-/* ── Directorio de uploads ── */
-const UPLOADS_DIR = path.join(__dirname, 'public', 'uploads');
+/* ── Directorio de uploads (volumen persistente de Railway) ── */
+const UPLOADS_DIR = path.join(__dirname, 'storage');
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 /* ── Multer: subida de imágenes de productos ── */
@@ -60,8 +60,9 @@ const registerLimiter = rateLimit({
   legacyHeaders:   false
 });
 
-/* ── Servir admin panel estático + uploads ── */
+/* ── Servir admin panel estático + uploads (desde el volumen) ── */
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 /* ── Ruta raíz → tienda ── */
 app.get('/', (req, res) => res.redirect('/tienda.html'));
@@ -124,7 +125,7 @@ async function syncAdmin() {
 
 /* ── Iniciar servidor ── */
 app.listen(PORT, async () => {
-  await db.initDB();   // Cargar datos desde Supabase (si está configurado)
+  await db.initDB();   // Inicializar el volumen persistente con los datos de fábrica si está vacío
   await syncAdmin();
   console.log(`\n⚡ Pedri Exporta API corriendo en http://localhost:${PORT}`);
   console.log(`📋 Panel admin: http://localhost:${PORT}/admin.html`);

@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": 1,
+    "zona": "Zona local (recogida/entrega)",
+    "items": [
+      {
+        "quantity": 1,
+        "subtotal": 1485,
+        "product_id": 16,
+        "product_name": "Bicimoto Eléctrica JMD (Morado)",
+        "product_price": 1485,
+        "variant_label": null
+      }
+    ],
+    "notes": "",
+    "total": 1485,
+    "status": "pendiente",
+    "user_id": null,
+    "created_at": "2026-09-09T21:36:53.803Z",
+    "updated_at": "2026-09-09T21:36:53.803Z",
+    "costo_envio": 0,
+    "customer_name": "Anisleydis Velazquez",
+    "receptor_name": "Magdeline Perdomo",
+    "whatsapp_sent": false,
+    "customer_phone": "5408190694",
+    "receptor_phone": "+5353911747",
+    "customer_address": "Calle 10 # 6 fondo % 7 y 9 aeropuerto las tunas cuba"
+  }
+]
