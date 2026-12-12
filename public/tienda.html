@@ -2439,6 +2439,28 @@ async function cargarPedidos() {
 })();
 </script>
 
-<script src="/js/snow.js" defer></script>
+<!-- Nieve navideña: tsParticles (MIT) alojado localmente en /js -->
+<style>#nieve, #nieve canvas { pointer-events: none !important; }</style>
+<script src="/js/tsparticles.preset.snow.bundle.min.js" defer></script>
+<script>
+window.addEventListener('load', async function () {
+  if (!window.tsParticles || !window.loadSnowPreset) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    await window.loadSnowPreset(window.tsParticles);
+    await window.tsParticles.load({
+      id: 'nieve',
+      options: {
+        preset: 'snow',
+        fullScreen: { enable: true, zIndex: 900 },
+        fpsLimit: 30,
+        detectRetina: false,
+        background: { color: { value: 'transparent' }, opacity: 0 },
+        particles: { number: { value: 50 } }
+      }
+    });
+  } catch (e) { console.warn('Nieve desactivada:', e); }
+});
+</script>
 </body>
 </html>
