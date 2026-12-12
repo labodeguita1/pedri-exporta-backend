@@ -2,6 +2,7 @@ const router      = require('express').Router();
 const db          = require('../db/database');
 const requireAuth = require('../middleware/auth');
 const { sendMail, mailConfigured } = require('../utils/mailer');
+const { sendWhatsApp, whatsappConfigured } = require('../utils/whatsapp');
 
 /* Avisar al admin por correo, sin depender de que el cliente mande el WhatsApp */
 async function notifyNewOrder(order) {
@@ -44,6 +45,26 @@ async function notifyNewOrder(order) {
   }
 }
 
+/* Avisar al dueño por WhatsApp desde el servidor (no depende del cliente) */
+async function notifyNewOrderWhatsApp(order) {
+  if (!whatsappConfigured()) return;
+  try {
+    const lines = order.items.map(i => `• ${i.quantity} x ${i.product_name} = $${i.subtotal.toFixed(2)}`).join('\n');
+    const text =
+      `🛒 NUEVO PEDIDO #${order.id}\n` +
+      `Cliente: ${order.customer_name} (${order.customer_phone || '—'})\n` +
+      `Recibe: ${order.receptor_name || '—'} (${order.receptor_phone || '—'})\n` +
+      `Dirección: ${order.customer_address || '—'}\n\n` +
+      `${lines}\n\n` +
+      `TOTAL: $${order.total.toFixed(2)}` +
+      (order.notes ? `\nNotas: ${order.notes}` : '');
+    await sendWhatsApp(text);
+    console.log('[notifyNewOrderWhatsApp] aviso enviado ok para pedido', order.id);
+  } catch (e) {
+    console.warn('[notifyNewOrderWhatsApp] ERROR para pedido', order.id, ':', e.message);
+  }
+}
+
 /* POST /api/orders  [PUBLIC] */
 router.post('/', (req, res, next) => {
   try {
@@ -53,6 +74,7 @@ router.post('/', (req, res, next) => {
 
     const order = db.orders.create(req.body);
     notifyNewOrder(order);
+    notifyNewOrderWhatsApp(order);
     res.status(201).json(order);
   } catch (err) {
     err.status = 400;
