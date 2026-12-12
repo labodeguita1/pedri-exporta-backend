@@ -17,9 +17,9 @@ async function notifyNewOrder(order) {
       </tr>`
     ).join('');
 
-    await sendMail({
+    const recipients = process.env.ADMIN_NOTIFICATION_EMAIL.split(',').map(s => s.trim()).filter(Boolean);
+    const message = {
       from:    `${storeName} <${process.env.SMTP_FROM}>`,
-      to:      process.env.ADMIN_NOTIFICATION_EMAIL,
       subject: `🛒 Nuevo pedido #${order.id} — ${storeName}`,
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:auto;padding:24px">
@@ -38,8 +38,14 @@ async function notifyNewOrder(order) {
           <p style="font-size:1.1rem"><strong>Total: $${order.total.toFixed(2)}</strong></p>
           ${order.notes ? `<p><strong>Notas:</strong> ${order.notes}</p>` : ''}
         </div>`
+    };
+
+    // Uno por destinatario: si Resend rechaza a uno, a los demás les llega igual
+    const results = await Promise.allSettled(recipients.map(to => sendMail({ ...message, to })));
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') console.log('[notifyNewOrder] correo ok para pedido', order.id, '→', recipients[i]);
+      else console.warn('[notifyNewOrder] ERROR pedido', order.id, '→', recipients[i], ':', r.reason.message);
     });
-    console.log('[notifyNewOrder] correo enviado ok para pedido', order.id);
   } catch (e) {
     console.warn('[notifyNewOrder] ERROR enviando correo para pedido', order.id, ':', e.message);
   }
