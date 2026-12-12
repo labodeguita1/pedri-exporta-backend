@@ -198,13 +198,15 @@ a    { color: inherit; text-decoration: none; }
 
     <!-- Pantalla de éxito (oculta) -->
     <div class="card success-screen" id="success-screen">
-      <div class="icon">🎉</div>
-      <h2>¡Pedido enviado!</h2>
-      <p>Tu pedido <strong id="success-num">#0</strong> ha sido registrado con éxito.<br>Se abrió WhatsApp con el resumen. Si no se abrió, toca el botón:</p>
+      <div class="icon">📲</div>
+      <h2>¡Falta un último paso!</h2>
+      <p>Tu pedido <strong id="success-num">#0</strong> está guardado, pero <strong style="color:var(--red)">no queda confirmado hasta que lo envíes por WhatsApp</strong>.<br>
+         Toca el botón verde y, en WhatsApp, presiona <strong>Enviar</strong> en el mensaje que ya está escrito.</p>
       <div style="display:flex;flex-direction:column;align-items:center;gap:.7rem">
-        <a id="btn-whatsapp-notify" href="#" target="_blank" rel="noopener" class="btn-whatsapp">
-          💬 Abrir WhatsApp
+        <a id="btn-whatsapp-notify" href="#" rel="noopener" class="btn-whatsapp" style="font-size:1.05rem;padding:1rem 2rem">
+          💬 Enviar mi pedido por WhatsApp
         </a>
+        <p id="wa-auto-note" style="font-size:.8rem;margin:0">Abriendo WhatsApp automáticamente…</p>
         <a href="tienda.html" class="btn-secondary">🛍️ Seguir comprando</a>
       </div>
     </div>
@@ -216,8 +218,11 @@ a    { color: inherit; text-decoration: none; }
       <div class="card-title">💰 Resumen</div>
       <div id="summary-rows"></div>
       <button class="btn-primary" id="btn-confirmar" style="width:100%;margin-top:1.2rem;justify-content:center">
-        ✅ Confirmar Pedido
+        ✅ Confirmar y enviar por WhatsApp
       </button>
+      <p style="font-size:.78rem;color:var(--muted);text-align:center;margin-top:.6rem;line-height:1.5">
+        Al confirmar se abrirá WhatsApp con tu pedido escrito. <strong>Toca "Enviar"</strong> para que lo recibamos.
+      </p>
     </div>
   </div>
 
@@ -396,9 +401,6 @@ document.getElementById('btn-confirmar').addEventListener('click', async () => {
   const btn = document.getElementById('btn-confirmar');
   btn.disabled = true; btn.textContent = 'Enviando…';
 
-  // Abrir ventana ANTES del await para no perder el gesto del usuario
-  const waWin = window.open('', '_blank');
-
   try {
     const userData  = getUserData();
     const subtotal  = carrito.reduce((s, i) => s + i.precio * i.cantidad, 0);
@@ -471,18 +473,22 @@ document.getElementById('btn-confirmar').addEventListener('click', async () => {
 
     const waUrl = 'https://wa.me/' + WHATSAPP_NUM + '?text=' + encodeURIComponent(msg);
     document.getElementById('btn-whatsapp-notify').href = waUrl;
-    if (waWin) waWin.location.href = waUrl; else window.open(waUrl, '_blank');
 
     document.getElementById('card-items').style.display    = 'none';
     document.getElementById('card-form').style.display     = 'none';
     document.getElementById('card-summary').style.display  = 'none';
     document.getElementById('success-screen').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Navegar en la misma pestaña no lo bloquea ningún navegador (ni el de WhatsApp/Instagram),
+    // a diferencia de abrir una ventana nueva. El botón verde queda por si el cliente vuelve.
+    setTimeout(() => { window.location.href = waUrl; }, 2500);
 
   } catch(e) {
     errEl.textContent = e.message;
     errEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = '✅ Confirmar Pedido';
+    btn.textContent = '✅ Confirmar y enviar por WhatsApp';
   }
 });
 
